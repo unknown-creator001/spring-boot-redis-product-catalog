@@ -35,22 +35,8 @@ class CatalogService {
             .stream().findFirst().orElseThrow(()->ApiException.missing("Product not found"));
     }
     Product find(String sku) {
-        validateSku(sku);
-        // Cache hit avoids database I/O. Redis failures are isolated from the DB query.
-        try {
-            String json=redis.opsForValue().get(key(sku));
-            if(json!=null){Product cached=mapper.readValue(json,Product.class);metrics.counter("catalog.cache.hits").increment();return cached;}
-        } catch(DataAccessException | tools.jackson.core.JacksonException e){
-            metrics.counter("catalog.cache.errors").increment();log.debug("Cache read failed; using database");
-        }
-        metrics.counter("catalog.cache.misses").increment();
-        Product product=fromDb(sku);
-        try {
-            redis.opsForValue().set(key(sku),mapper.writeValueAsString(product),TTL);
-        } catch(DataAccessException | tools.jackson.core.JacksonException e) {
-            metrics.counter("catalog.cache.errors").increment();log.debug("Cache fill failed");
-        }
-        return product;
+        // TODO: Read cache first, fall back to SQL on miss or cache error, fill cache with TTL.
+        throw new UnsupportedOperationException("TODO implementation");
     }
     Product update(String sku,ProductUpdate request){
         validateSku(sku);
@@ -61,8 +47,8 @@ class CatalogService {
         return fromDb(sku);
     }
     void invalidate(String sku){
-        try {redis.delete(key(sku));}
-        catch(DataAccessException e){metrics.counter("catalog.cache.errors").increment();log.warn("Cache invalidation failed; TTL bounds normal staleness");}
+        // TODO: Delete the cached SKU after a successful database update; handle Redis outages.
+        throw new UnsupportedOperationException("TODO implementation");
     }
     List<Product> page(String after,int limit){
         if(limit<1||limit>100)throw ApiException.bad("Limit must be 1..100");
